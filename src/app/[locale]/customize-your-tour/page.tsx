@@ -18,12 +18,9 @@ export async function generateMetadata({params,}: {params: Promise<{ locale: str
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "CustomTour.meta" });
 
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "luxurymoroccodestinations.com";
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://luxurymoroccodestinations.com";
 
-  const localizedPath = getPathname({
-    locale,
-    href: "/customize-your-tour",
-  });
+  const localizedPath = getPathname({locale,href: "/customize-your-tour",});
 
   return {
     title: t("title"),

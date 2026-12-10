@@ -1,12 +1,74 @@
 import { getLuxuryTourCards } from "@/lib/wordpress/tours";
 import TourCard from "@/components/sections/Tours/TourCard";
-import type { Locale } from "@/i18n/routing";
+import { getPathname, type Locale } from "@/i18n/routing";
+import type { Metadata } from "next";
+
+const SITE_URL = "https://luxurymoroccodestinations.com";
+
+const SEO = {
+  en: {
+    title: "Private Morocco Tours | Luxury Morocco Destinations",
+    description:
+      "Explore private Morocco tours with Sahara desert journeys, imperial cities, Atlas Mountain routes and flexible departures tailored to your travel plans.",
+    locale: "en_US",
+  },
+  es: {
+    title: "Tours privados por Marruecos | Luxury Morocco Destinations",
+    description:
+      "Descubre tours privados por Marruecos con rutas por el Sahara, ciudades imperiales y las montañas del Atlas, adaptados a tus fechas e intereses.",
+    locale: "es_ES",
+  },
+} satisfies Record<Locale, { title: string; description: string; locale: string }>;
+
+function absoluteUrl(path: string): string {
+  return new URL(path, SITE_URL).toString();
+}
 
 type PageProps = {
   params: Promise<{
     locale: Locale;
   }>;
 };
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { locale } = await params;
+  const content = SEO[locale];
+
+  const englishPath = getPathname({ locale: "en", href: "/tours" });
+  const spanishPath = getPathname({ locale: "es", href: "/tours" });
+  const canonicalPath = getPathname({ locale, href: "/tours" });
+  const canonical = absoluteUrl(canonicalPath);
+
+  return {
+    title: content.title,
+    description: content.description,
+    alternates: {
+      canonical,
+      languages: {
+        en: absoluteUrl(englishPath),
+        es: absoluteUrl(spanishPath),
+        "x-default": absoluteUrl(englishPath),
+      },
+    },
+    openGraph: {
+      type: "website",
+      title: content.title,
+      description: content.description,
+      url: canonical,
+      siteName: "Luxury Morocco Destinations",
+      locale: content.locale,
+      images: [{ url: "/og-image.jpeg", width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: content.title,
+      description: content.description,
+      images: ["/og-image.jpeg"],
+    },
+  };
+}
 
 const CONTENT = {
   en: {

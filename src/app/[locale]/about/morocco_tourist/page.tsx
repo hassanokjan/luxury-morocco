@@ -111,7 +111,7 @@ export default async function MoroccoTouristPage({params,}: { params: Promise<{ 
         <div className="relative min-h-[360px] w-full lg:min-h-[500px]">
           <Image
             src="/images/aitbenhaddou.jpeg"
-            alt="Traditional Moroccan zellige mosaic tilework"
+            alt="Ait Benhaddou, a historic fortified village in Morocco, with traditional mud-brick architecture and a backdrop of the Atlas Mountains"
             fill
             priority
             quality={85}

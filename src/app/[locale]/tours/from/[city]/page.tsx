@@ -1,9 +1,25 @@
 import { getTourCardsByDeparture } from "@/lib/wordpress/tours";
 import { TourCard } from "@/components/sections/Tours/TourCard";
-import type { Locale } from "@/i18n/routing";
+import { getPathname, type Locale } from "@/i18n/routing";
+import type { Metadata } from "next";
 import {notFound} from "next/navigation";
 import Tripadvisor from "@/components/ui/Tripadvisor";
 import InstagramSection from "@/components/ui/Instgramme";
+
+const SITE_URL = "https://luxurymoroccodestinations.com";
+
+const CITY_NAMES: Record<string, Record<Locale, string>> = {
+  agadir: { en: "Agadir", es: "Agadir" },
+  casablanca: { en: "Casablanca", es: "Casablanca" },
+  fes: { en: "Fes", es: "Fez" },
+  marrakech: { en: "Marrakech", es: "Marrakech" },
+  ouarzazate: { en: "Ouarzazate", es: "Ouarzazate" },
+  tangier: { en: "Tangier", es: "Tánger" },
+};
+
+function absoluteUrl(path: string): string {
+  return new URL(path, SITE_URL).toString();
+}
 
 type PageProps = {
   params: Promise<{
@@ -11,6 +27,72 @@ type PageProps = {
     city: string;
   }>;
 };
+
+export async function generateMetadata({params,}: PageProps): Promise<Metadata> {
+
+  const { locale, city } = await params;
+  const citySlug = city.toLowerCase();
+  const cityName = CITY_NAMES[citySlug]?.[locale] ?? formatCity(citySlug);
+  const isSpanish = locale === "es";
+  const title = isSpanish ? `${cityName}: tours privados por Marruecos | Luxury Morocco Destinations` : `Private Morocco Tours from ${cityName} | Luxury Morocco Destinations`;
+  const description = isSpanish ? `Compara tours privados desde ${cityName} por Marruecos. Explora itinerarios disponibles hacia el Sahara, ciudades históricas y paisajes del Atlas.` : `Compare private Morocco tours from ${cityName}, including available Sahara itineraries, historic cities and Atlas Mountain routes.`;
+
+  const getCityPath = (targetLocale: Locale) =>
+    getPathname({
+      locale: targetLocale,
+      href: {
+        pathname: "/tours/from/[city]",
+        params: { city: citySlug },
+      },
+    });
+
+  // Only advertise language alternates when that city page has tours in that language.
+  const [englishResult, spanishResult] = await Promise.allSettled([
+    getTourCardsByDeparture("en", citySlug),
+    getTourCardsByDeparture("es", citySlug),
+  ]);
+
+  const currentLocaleResult = locale === "en" ? englishResult : spanishResult;
+  if (currentLocaleResult.status === "rejected") {
+    throw currentLocaleResult.reason;
+  }
+
+  const languages: Record<string, string> = {};
+
+  if (englishResult.status === "fulfilled" && englishResult.value.length > 0) {
+    languages.en = absoluteUrl(getCityPath("en"));
+    languages["x-default"] = languages.en;
+  }
+  if (spanishResult.status === "fulfilled" && spanishResult.value.length > 0) {
+    languages.es = absoluteUrl(getCityPath("es"));
+  }
+
+  const canonical = absoluteUrl(getCityPath(locale));
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical,
+      languages,
+    },
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      url: canonical,
+      siteName: "Luxury Morocco Destinations",
+      locale: isSpanish ? "es_ES" : "en_US",
+      images: [{ url: "/og-image.jpeg", width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["/og-image.jpeg"],
+    },
+  };
+}
 
 
 const CONTENT = {
@@ -49,10 +131,9 @@ export default async function Page({ params }: PageProps) {
   const { locale, city } = await params;
   const tours = await getTourCardsByDeparture(locale, city);
   
-  if(!tours){
+  if (tours.length === 0) {
     notFound();
   }
-
 
   const cityName = tours[0]?.departure || formatCity(city);
   const content = CONTENT[locale];

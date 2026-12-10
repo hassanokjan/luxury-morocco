@@ -1,15 +1,77 @@
 import Image from "next/image";
 import { ArrowUpRight, MapPin } from "lucide-react";
 import { getAllDayTripCards } from "@/lib/wordpress/day-trips";
-import { Link, type Locale } from "@/i18n/routing";
+import { getPathname, Link, type Locale } from "@/i18n/routing";
+import type { Metadata } from "next";
 import Tripadvisor from "@/components/ui/Tripadvisor";
 import InstagramSection from "@/components/ui/Instgramme";
+
+const SITE_URL = "https://luxurymoroccodestinations.com";
+
+const SEO = {
+  en: {
+    title: "Private Day Trips from Marrakech | Luxury Morocco Destinations",
+    description:
+      "Plan a private day trip from Marrakech to the Atlas Mountains, Ourika Valley, Ouzoud Falls, Essaouira and other destinations across Morocco.",
+    locale: "en_US",
+  },
+  es: {
+    title: "Excursiones privadas desde Marrakech | Luxury Morocco Destinations",
+    description:
+      "Organiza una excursión privada desde Marrakech al Atlas, el valle de Ourika, las cascadas de Ouzoud, Essaouira y otros destinos de Marruecos.",
+    locale: "es_ES",
+  },
+} satisfies Record<Locale, { title: string; description: string; locale: string }>;
+
+function absoluteUrl(path: string): string {
+  return new URL(path, SITE_URL).toString();
+}
 
 type PageProps = {
   params: Promise<{
     locale: Locale;
   }>;
 };
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { locale } = await params;
+  const content = SEO[locale];
+
+  const englishPath = getPathname({ locale: "en", href: "/day-trips" });
+  const spanishPath = getPathname({ locale: "es", href: "/day-trips" });
+  const canonicalPath = getPathname({ locale, href: "/day-trips" });
+  const canonical = absoluteUrl(canonicalPath);
+
+  return {
+    title: content.title,
+    description: content.description,
+    alternates: {
+      canonical,
+      languages: {
+        en: absoluteUrl(englishPath),
+        es: absoluteUrl(spanishPath),
+        "x-default": absoluteUrl(englishPath),
+      },
+    },
+    openGraph: {
+      type: "website",
+      title: content.title,
+      description: content.description,
+      url: canonical,
+      siteName: "Luxury Morocco Destinations",
+      locale: content.locale,
+      images: [{ url: "/og-image.jpeg", width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: content.title,
+      description: content.description,
+      images: ["/og-image.jpeg"],
+    },
+  };
+}
 
 const CONTENT = {
   en: {

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import Image from "next/image";
 import { Link, routing } from "@/i18n/routing";
-import { getAllBlogSlugs, getAlternateSlugs, getBlogCards, getBlogDetail, Locale, } from "@/lib/wordpress/blogs";
+import { getAlternateSlugs, getBlogCards, getBlogDetail, Locale, } from "@/lib/wordpress/blogs";
 import ContactForm from "@/components/sections/Contact/ContactForms";
 import TravelExpertSection from "@/components/ui/TravelExpertSection";
 import { RegisterAlternateSlugs } from "@/components/RegisterAlternateSlugs";
@@ -11,6 +11,15 @@ import { getPathname } from "@/i18n/routing";
 import { Metadata } from "next";
 import { hasLocale } from "next-intl";
 import SeoBlogJsonLd from "@/seo/BlogJsonLd";
+import { getAllBlogSlugs } from "@/lib/wordpress/blogs";
+
+
+export const revalidate = 8600;
+// export const dynamicParams = true;
+
+// export async function generateStaticParams() {
+//   return [];
+// }
 
 export async function generateStaticParams() {
   const locales: Locale[] = ["en", "es"];

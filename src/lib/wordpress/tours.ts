@@ -197,8 +197,12 @@ async function fetchTours<T>(
 }
 
 async function getDepartureCityId(slug: string): Promise<number | null> {
-  if (!API_URL || !slug) {
+  if (!slug) {
     return null;
+  }
+
+  if (!API_URL) {
+    throw new Error("Tours: NEXT_PUBLIC_API_URL is missing.");
   }
 
   const query = new URLSearchParams({
@@ -215,7 +219,7 @@ async function getDepartureCityId(slug: string): Promise<number | null> {
     });
 
     if (!response.ok) {
-      return null;
+      throw new Error(`WordPress departure city error: ${response.status}`);
     }
 
     const terms: {
@@ -224,8 +228,9 @@ async function getDepartureCityId(slug: string): Promise<number | null> {
     }[] = await response.json();
 
     return terms[0]?.id ?? null;
-  } catch {
-    return null;
+  } catch (error) {
+    console.error("WordPress departure city:", error);
+    throw error;
   }
 }
 
@@ -372,7 +377,11 @@ export async function getTourCardsByDeparture(
     _fields: "id,slug,title,acf.description,_links,_embedded",
   });
 
-  return result?.posts.map(toTourCard) ?? [];
+  if (!result) {
+    throw new Error(`WordPress tours request failed for departure: ${departureSlug}`);
+  }
+
+  return result.posts.map(toTourCard);
 }
 
 export async function getLuxuryTourCards(
